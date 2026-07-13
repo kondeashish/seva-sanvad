@@ -1,0 +1,16 @@
+<svg width="375" height="812" viewBox="0 0 375 812" xmlns="http://www.w3.org/2000/svg">
+  <rect width="375" height="812" fill="#f8fafc"/>
+  <rect x="0" y="0" width="375" height="60" fill="#1e3a8a"/>
+  <text x="187.5" y="35" fill="#ffffff" font-family="Arial" font-size="16" font-weight="bold" text-anchor="middle">Dashboard</text>
+  <rect x="20" y="100" width="335" height="150" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="187.5" y="140" fill="#1e3a8a" font-family="Arial" font-size="18" font-weight="bold" text-anchor="middle">Your Feedback</text>
+  <rect x="40" y="160" width="80" height="60" rx="4" fill="#dbeafe"/>
+  <text x="80" y="185" fill="#1e40af" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle">Total</text>
+  <text x="80" y="205" fill="#1e40af" font-family="Arial" font-size="20" font-weight="bold" text-anchor="middle">12</text>
+  <rect x="147.5" y="160" width="80" height="60" rx="4" fill="#fef3c7"/>
+  <text x="187.5" y="185" fill="#92400e" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle">Pending</text>
+  <text x="187.5" y="205" fill="#92400e" font-family="Arial" font-size="20" font-weight="bold" text-anchor="middle">3</text>
+  <rect x="255" y="160" width="80" height="60" rx="4" fill="#d1fae5"/>
+  <text x="295" y="185" fill="#047857" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle">Resolved</text>
+  <text x="295" y="205" fill="#047857" font-family="Arial" font-size="20" font-weight="bold" text-anchor="middle">9</text>
+</svg>

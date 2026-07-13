@@ -1,0 +1,11 @@
+<svg width="375" height="812" viewBox="0 0 375 812" xmlns="http://www.w3.org/2000/svg">
+  <rect width="375" height="812" fill="#f8fafc"/>
+  <rect x="0" y="0" width="375" height="60" fill="#1e3a8a"/>
+  <text x="187.5" y="35" fill="#ffffff" font-family="Arial" font-size="16" font-weight="bold" text-anchor="middle">Submit Feedback</text>
+  <rect x="20" y="100" width="335" height="600" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="187.5" y="200" fill="#1e3a8a" font-family="Arial" font-size="18" font-weight="bold" text-anchor="middle">Feedback Form</text>
+  <rect x="40" y="250" width="295" height="40" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="40" y="310" width="295" height="100" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="40" y="430" width="295" height="40" rx="20" fill="#3b82f6"/>
+  <text x="187.5" y="455" fill="#ffffff" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle">Submit Feedback</text>
+</svg>

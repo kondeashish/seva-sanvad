@@ -1,0 +1,11 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" fill="#1e3a8a" rx="64"/>
+  <circle cx="128" cy="160" r="80" fill="#facc15"/>
+  <rect x="240" y="120" width="240" height="80" rx="20" fill="#ffffff"/>
+  <text x="280" y="170" fill="#1e3a8a" font-family="Arial" font-size="48" font-weight="bold">.9>0>7MM0</text>
+  <text x="280" y="240" fill="#ffffff" font-family="Arial" font-size="32">Government of</text>
+  <text x="280" y="280" fill="#ffffff" font-family="Arial" font-size="32">Maharashtra</text>
+  <rect x="80" y="400" width="352" height="8" fill="#facc15"/>
+  <circle cx="256" cy="350" r="40" fill="#facc15"/>
+  <text x="256" y="360" fill="#1e3a8a" font-family="Arial" font-size="24" font-weight="bold" text-anchor="middle">8G5></text>
+</svg>

@@ -1,0 +1,8 @@
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1280" height="720" fill="#f8fafc"/>
+  <rect x="0" y="0" width="1280" height="80" fill="#1e3a8a"/>
+  <text x="640" y="45" fill="#ffffff" font-family="Arial" font-size="24" font-weight="bold" text-anchor="middle">Seva Sanvad - Desktop</text>
+  <rect x="200" y="150" width="880" height="400" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="640" y="300" fill="#1e3a8a" font-family="Arial" font-size="32" font-weight="bold" text-anchor="middle">Citizen Feedback Platform</text>
+  <text x="640" y="350" fill="#64748b" font-family="Arial" font-size="18" text-anchor="middle">Submit and track feedback for government services</text>
+</svg>

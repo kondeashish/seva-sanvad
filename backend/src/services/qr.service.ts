@@ -81,6 +81,19 @@ export class QrService {
   }
 
   /**
+   * The QR label must always be in English, regardless of what script (or
+   * corrupted bytes) the source record happens to hold — strip anything
+   * that isn't printable ASCII, and fall back to "N/A" if nothing usable
+   * remains (e.g. a Marathi-only name, or a value mangled to literal "?"s).
+   */
+  private toEnglishLabel(value: unknown): string {
+    const raw = String(value ?? '').trim();
+    if (!raw || /^\?+$/.test(raw)) return 'N/A';
+    const asciiOnly = raw.replace(/[^\x20-\x7E]/g, '').trim();
+    return asciiOnly || 'N/A';
+  }
+
+  /**
    * Compose a print-ready PNG: the QR on top, then the kiosk's identifying
    * details (Kiosk-Id, VLE Name, District, Taluka, Village/City) on separate
    * lines below it. Used so downloaded / printed QRs are distinguishable.
@@ -88,11 +101,11 @@ export class QrService {
   private async composeLabeledQr(qrFilePath: string, center: any): Promise<Buffer> {
     const qrSize = 400;
     const fields: Array<[string, string]> = [
-      ['Kiosk-Id', center.kiosk_id],
-      ['VLE Name', center.vle_name],
-      ['District', center.district_name],
-      ['Taluka', center.taluka_name],
-      ['Village/City', center.village_name],
+      ['Kiosk-Id', this.toEnglishLabel(center.kiosk_id)],
+      ['VLE Name', this.toEnglishLabel(center.vle_name)],
+      ['District', this.toEnglishLabel(center.district_name)],
+      ['Taluka', this.toEnglishLabel(center.taluka_name)],
+      ['Village/City', this.toEnglishLabel(center.village_name)],
     ];
 
     const fontSize = 23;

@@ -17,16 +17,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { QRScanner } from '@/components/ui/qr-scanner';
 import { Progress } from '@/components/ui/progress';
+import { Spinner } from '@/components/ui/spinner';
 import { feedbackService } from '@/services/feedback-service';
 import { asskService, qrService, adminService } from '@/services/data-service';
 import { toast } from 'sonner';
 import { mobileField, nameField, optionalEmailField } from '@/lib/form-validation';
-
-// TEMP (QR scan bypass): when the feedback form is opened without a scanned QR /
-// kiosk_id, fall back to this seeded demo kiosk so the user lands straight on the
-// form. To re-enable QR scanning, remove this constant and the `|| DEFAULT_KIOSK_ID`
-// fallback in the effect below.
-const DEFAULT_KIOSK_ID = 'ASSK-AB-001';
+import { cn } from '@/lib/utils';
 
 const RATING_OPTIONS = [
   { value: 5, labelEn: 'Excellent (5 Marks)', labelMr: 'अतिउत्कृष्ट (गुण ५)' },
@@ -35,6 +31,31 @@ const RATING_OPTIONS = [
   { value: 2, labelEn: 'Average (2 Marks)', labelMr: 'बरा (गुण २)' },
   { value: 1, labelEn: 'Poor (1 Mark)', labelMr: 'वाईट (गुण 1)' },
 ];
+
+const YES_NO_LABELS = {
+  yes: { en: 'Yes', mr: 'होय' },
+  no: { en: 'No', mr: 'नाही' },
+};
+
+// Every question/option label in the questionnaire step shows English on top and
+// Marathi below, regardless of the active UI locale — the citizen reading the
+// physical form (often bilingual signage) always sees both.
+function BilingualLabel({ en, mr, required, className }: {
+  en: React.ReactNode;
+  mr?: React.ReactNode | undefined;
+  required?: boolean | undefined;
+  className?: string;
+}) {
+  return (
+    <span className={cn('block', className)}>
+      <span className="block">
+        {en}
+        {required && <span className="text-destructive"> *</span>}
+      </span>
+      {mr && <span className="block text-sm font-normal text-muted-foreground mt-0.5">{mr}</span>}
+    </span>
+  );
+}
 
 type Question = {
   id: string;
@@ -94,9 +115,8 @@ const STANDARD_ORDERS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
 function YesNoField({ form, name, label }: {
   form: ReturnType<typeof useForm<FormData>>;
   name: keyof FormData;
-  label: string;
+  label: React.ReactNode;
 }) {
-  const t = useTranslations('common');
   return (
     <FormField
       control={form.control}
@@ -105,9 +125,9 @@ function YesNoField({ form, name, label }: {
         <FormItem>
           <FormLabel>{label}</FormLabel>
           <FormControl>
-            <RadioGroup value={field.value as string} onValueChange={field.onChange} className="flex gap-4">
-              <div className="flex items-center gap-2"><RadioGroupItem value="yes" id={`${name}-yes`} /><Label htmlFor={`${name}-yes`}>{t('yes')}</Label></div>
-              <div className="flex items-center gap-2"><RadioGroupItem value="no" id={`${name}-no`} /><Label htmlFor={`${name}-no`}>{t('no')}</Label></div>
+            <RadioGroup value={field.value as string} onValueChange={field.onChange} className="flex gap-6">
+              <div className="flex items-center gap-2"><RadioGroupItem value="yes" id={`${name}-yes`} /><Label htmlFor={`${name}-yes`}><BilingualLabel en={YES_NO_LABELS.yes.en} mr={YES_NO_LABELS.yes.mr} /></Label></div>
+              <div className="flex items-center gap-2"><RadioGroupItem value="no" id={`${name}-no`} /><Label htmlFor={`${name}-no`}><BilingualLabel en={YES_NO_LABELS.no.en} mr={YES_NO_LABELS.no.mr} /></Label></div>
             </RadioGroup>
           </FormControl>
           <FormMessage />
@@ -121,9 +141,11 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations('feedback');
-  const tc = useTranslations('common');
   const tv = useTranslations('validation');
   const [step, setStep] = useState(0);
+  const [qrGateStatus, setQrGateStatus] = useState<'checking' | 'needsManualScan' | 'resolved'>(
+    () => (searchParams.get('kiosk_id') ? 'checking' : 'needsManualScan')
+  );
   const [submitting, setSubmitting] = useState(false);
   const [centerInfo, setCenterInfo] = useState<{ id: string; name: string; kiosk_id: string } | null>(null);
   const [services, setServices] = useState<Array<{ id: string; name_en: string; name_mr?: string }>>([]);
@@ -175,18 +197,29 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
   const hasAvailed = form.watch('has_availed_service');
 
   useEffect(() => {
-    // TEMP: QR scan bypassed — use the kiosk_id from the URL if present, otherwise
-    // fall back to the demo kiosk so the form skips the scan step and opens on
-    // Citizen Info. Remove `|| DEFAULT_KIOSK_ID` to restore the QR scan flow.
-    const kioskId = searchParams.get('kiosk_id') || DEFAULT_KIOSK_ID;
+    const kioskId = searchParams.get('kiosk_id');
+    if (!kioskId) {
+      setQrGateStatus('needsManualScan');
+      return;
+    }
+    setQrGateStatus('checking');
+    let cancelled = false;
     asskService.getByKiosk(kioskId).then((res) => {
+      if (cancelled) return;
       if (res.success && res.data) {
         form.setValue('assk_center_id', res.data.id);
         setCenterInfo({ id: res.data.id, name: res.data.name, kiosk_id: res.data.kiosk_id });
+        setQrGateStatus('resolved');
         setStep(1);
+      } else {
+        toast.error(t('invalidKioskQr'));
+        setQrGateStatus('needsManualScan');
       }
     });
-  }, [searchParams, form]);
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, form, t]);
 
   useEffect(() => {
     adminService.listServices().then((res) => {
@@ -213,10 +246,12 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
     }
   }, [form, t]);
 
-  const questionLabel = (q: Question) => (locale === 'mr' ? q.question_mr : q.question_en);
+  const questionLabel = (q: Question, required?: boolean) => (
+    <BilingualLabel en={q.question_en} mr={q.question_mr} required={required} />
+  );
 
   const renderGenericQuestion = (q: Question) => {
-    const label = questionLabel(q);
+    const label = questionLabel(q, q.is_required);
     const value = dynamicAnswers[q.id] ?? '';
     const setValue = (v: string) => {
       setDynamicAnswers((prev) => ({ ...prev, [q.id]: v }));
@@ -232,9 +267,9 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
     let control: React.ReactNode;
     if (q.question_type === 'yes_no') {
       control = (
-        <RadioGroup value={value} onValueChange={setValue} className="flex gap-4">
-          <div className="flex items-center gap-2"><RadioGroupItem value="yes" id={`q-${q.id}-yes`} /><Label htmlFor={`q-${q.id}-yes`}>{tc('yes')}</Label></div>
-          <div className="flex items-center gap-2"><RadioGroupItem value="no" id={`q-${q.id}-no`} /><Label htmlFor={`q-${q.id}-no`}>{tc('no')}</Label></div>
+        <RadioGroup value={value} onValueChange={setValue} className="flex gap-6">
+          <div className="flex items-center gap-2"><RadioGroupItem value="yes" id={`q-${q.id}-yes`} /><Label htmlFor={`q-${q.id}-yes`}><BilingualLabel en={YES_NO_LABELS.yes.en} mr={YES_NO_LABELS.yes.mr} /></Label></div>
+          <div className="flex items-center gap-2"><RadioGroupItem value="no" id={`q-${q.id}-no`} /><Label htmlFor={`q-${q.id}-no`}><BilingualLabel en={YES_NO_LABELS.no.en} mr={YES_NO_LABELS.no.mr} /></Label></div>
         </RadioGroup>
       );
     } else if (q.question_type === 'rating') {
@@ -243,7 +278,7 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
           {RATING_OPTIONS.map((opt) => (
             <div key={opt.value} className="flex items-center gap-2">
               <RadioGroupItem value={String(opt.value)} id={`q-${q.id}-${opt.value}`} />
-              <Label htmlFor={`q-${q.id}-${opt.value}`}>{locale === 'mr' ? opt.labelMr : opt.labelEn}</Label>
+              <Label htmlFor={`q-${q.id}-${opt.value}`}><BilingualLabel en={opt.labelEn} mr={opt.labelMr} /></Label>
             </div>
           ))}
         </RadioGroup>
@@ -268,10 +303,7 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
 
     return (
       <FormItem key={q.id}>
-        <FormLabel className={err ? 'text-destructive' : undefined}>
-          {label}
-          {q.is_required && <span className="text-destructive"> *</span>}
-        </FormLabel>
+        <FormLabel className={err ? 'text-destructive' : undefined}>{label}</FormLabel>
         {control}
         {err && <p className="text-sm font-medium text-destructive">{err}</p>}
       </FormItem>
@@ -298,7 +330,9 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
                 <FormControl><SelectTrigger><SelectValue placeholder={locale === 'mr' ? 'सेवा निवडा' : 'Select service'} /></SelectTrigger></FormControl>
                 <SelectContent>
                   {services.map((s) => (
-                    <SelectItem key={s.id} value={s.name_en}>{locale === 'mr' ? s.name_mr || s.name_en : s.name_en}</SelectItem>
+                    <SelectItem key={s.id} value={s.name_en}>
+                      {s.name_mr && s.name_mr !== s.name_en ? <BilingualLabel en={s.name_en} mr={s.name_mr} /> : s.name_en}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -306,7 +340,7 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
             </FormItem>
           )} />
           <FormField control={form.control} name="application_id" render={({ field }) => (
-            <FormItem><FormLabel>{locale === 'mr' ? 'अर्ज क्रमांक' : 'Application ID'}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+            <FormItem><FormLabel><BilingualLabel en="Application ID" mr="अर्ज क्रमांक" /></FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
           )} />
         </div>
       );
@@ -322,7 +356,7 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
                 {RATING_OPTIONS.map((opt) => (
                   <div key={opt.value} className="flex items-center gap-2">
                     <RadioGroupItem value={String(opt.value)} id={`rating-${opt.value}`} />
-                    <Label htmlFor={`rating-${opt.value}`}>{locale === 'mr' ? opt.labelMr : opt.labelEn}</Label>
+                    <Label htmlFor={`rating-${opt.value}`}><BilingualLabel en={opt.labelEn} mr={opt.labelMr} /></Label>
                   </div>
                 ))}
               </RadioGroup>
@@ -437,16 +471,25 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
             <Card>
               <CardHeader><CardTitle className="flex items-center gap-2"><QrCode className="h-5 w-5" />{t('scanQrTitle')}</CardTitle></CardHeader>
               <CardContent>
-                <QRScanner onScan={handleQrScan} />
-                {centerInfo && (
-                  <div className="mt-4 p-3 bg-green-50 rounded-lg text-sm">
-                    <CheckCircle className="inline h-4 w-4 text-green-600 mr-1" />
-                    {centerInfo.name} (Kiosk: {centerInfo.kiosk_id})
+                {qrGateStatus === 'checking' ? (
+                  <div className="flex flex-col items-center justify-center gap-3 py-10" role="status" aria-live="polite">
+                    <Spinner size="lg" label="" className="text-primary" />
+                    <p className="text-sm text-muted-foreground">{t('checkingKioskQr')}</p>
                   </div>
+                ) : (
+                  <>
+                    <QRScanner onScan={handleQrScan} />
+                    {centerInfo && (
+                      <div className="mt-4 p-3 bg-green-50 rounded-lg text-sm">
+                        <CheckCircle className="inline h-4 w-4 text-green-600 mr-1" />
+                        {centerInfo.name} (Kiosk: {centerInfo.kiosk_id})
+                      </div>
+                    )}
+                    <Button type="button" className="mt-4 w-full" onClick={() => setStep(1)} disabled={!form.getValues('assk_center_id')}>
+                      Continue <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </>
                 )}
-                <Button type="button" className="mt-4 w-full" onClick={() => setStep(1)} disabled={!form.getValues('assk_center_id')}>
-                  Continue <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
               </CardContent>
             </Card>
           )}

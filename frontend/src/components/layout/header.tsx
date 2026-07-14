@@ -56,9 +56,10 @@ const authenticatedItems = [
 
 interface HeaderProps {
   minimal?: boolean;
+  hideLanguageToggle?: boolean;
 }
 
-export function Header({ minimal = false }: HeaderProps) {
+export function Header({ minimal = false, hideLanguageToggle = false }: HeaderProps) {
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuth();
   const { currentLocale, setLocale, getSupportedLocales } = useAppLocale();
@@ -199,38 +200,40 @@ export function Header({ minimal = false }: HeaderProps) {
           )}
 
           <div className="flex items-center space-x-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-9 px-2"
-                  onClick={() =>
-                    trackUserInteraction('header', 'language_dropdown_open')
-                  }
-                >
-                  <Globe className="h-4 w-4" />
-                  <span className="ml-1 text-xs font-medium">
-                    {currentLocale.toUpperCase()}
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
-                {getSupportedLocales().map((locale) => (
-                  <DropdownMenuItem
-                    key={locale.code}
-                    onClick={() => handleLanguageChange(locale.code)}
-                    className={cn(
-                      'cursor-pointer',
-                      currentLocale === locale.code &&
-                        'bg-accent text-accent-foreground',
-                    )}
+            {!hideLanguageToggle && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 px-2"
+                    onClick={() =>
+                      trackUserInteraction('header', 'language_dropdown_open')
+                    }
                   >
-                    <span className="font-medium">{locale.nativeName}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    <Globe className="h-4 w-4" />
+                    <span className="ml-1 text-xs font-medium">
+                      {currentLocale.toUpperCase()}
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                  {getSupportedLocales().map((locale) => (
+                    <DropdownMenuItem
+                      key={locale.code}
+                      onClick={() => handleLanguageChange(locale.code)}
+                      className={cn(
+                        'cursor-pointer',
+                        currentLocale === locale.code &&
+                          'bg-accent text-accent-foreground',
+                      )}
+                    >
+                      <span className="font-medium">{locale.nativeName}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
 
             {isAuthenticated && user && <NotificationBell />}
 

@@ -33,7 +33,6 @@ function LoginPageContent() {
   const tAuth = useTranslations('auth');
   const tHome = useTranslations('home');
   const tFeedback = useTranslations('feedback');
-  const tLayout = useTranslations('layout');
   const tRoles = useTranslations('roles');
 
   const loginSchema = useMemo(
@@ -391,9 +390,6 @@ function LoginPageContent() {
           <p className="text-xs text-gray-500">
             © {new Date().getFullYear()}{' '}
             {tAuth('governmentOfMaharashtra')}
-          </p>
-          <p className="text-xs text-gray-400 mt-1">
-            {tLayout('complianceFooter')}
           </p>
         </div>
       </div>

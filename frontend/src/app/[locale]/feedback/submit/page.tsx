@@ -11,7 +11,7 @@ export default function FeedbackSubmitPage() {
   const locale = useLocale();
   return (
     <>
-      <Header />
+      <Header hideLanguageToggle />
       <main id="main-content" className="flex-1">
         <Suspense fallback={<SectionLoader minHeightClassName="min-h-[60vh]" />}>
           <FeedbackQuestionnaireForm locale={locale} />

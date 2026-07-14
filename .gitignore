@@ -23,6 +23,11 @@ dist/
 # Runtime data
 backend/uploads/
 backend/logs/
+certbot-webroot/
+
+# Generated nginx config — deploy process copies staging.conf or
+# staging.bootstrap.conf into this depending on cert bootstrap phase.
+infrastructure/nginx/*.active.conf
 
 # Editor/OS
 .DS_Store

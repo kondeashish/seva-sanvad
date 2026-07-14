@@ -15,6 +15,7 @@
     "db:setup": "npm run build && node dist/scripts/db-setup.js",
     "seed": "npm run build && node dist/scripts/seed.js",
     "migrate": "npm run build && node dist/scripts/migrate.js",
+    "create-admin": "npm run build && node dist/scripts/create-admin.js",
     "docs:generate": "swagger-jsdoc -d swaggerDef.js src/routes/*.ts -o swagger.json"
   },
   "dependencies": {

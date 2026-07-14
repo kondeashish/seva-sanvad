@@ -92,3 +92,4 @@ curl http://localhost:8000/api/v1/assk/kiosk/ASSK-AB-001
 
 - API base path is `/api/v1` (health at `/api/v1/health`, not `/api/health`).
 - Docker compose exists but is **not** required for local dev; these steps use your local Postgres/Redis.
+- For staging/production deployment, see [DEPLOYMENT.md](./DEPLOYMENT.md) instead — this document is local-dev only.

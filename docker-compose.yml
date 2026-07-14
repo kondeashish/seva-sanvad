@@ -46,8 +46,8 @@ services:
   # Backend API Service
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
       target: development
     container_name: seva-sanvad-backend
     environment:
@@ -85,8 +85,8 @@ services:
   # Frontend Next.js Application
   frontend:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: frontend/Dockerfile
       target: development
     container_name: seva-sanvad-frontend
     environment:

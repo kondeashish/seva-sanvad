@@ -379,6 +379,15 @@ export const validateConfig = (): void => {
     throw new Error('Encryption key must be exactly 32 characters long');
   }
 
+  // Reject the insecure hardcoded defaults outside development
+  if (config.security.cookieSecret === 'seva_sanvad_cookie_secret') {
+    throw new Error('COOKIE_SECRET must be set to a non-default value outside development');
+  }
+
+  if (config.security.csrfSecret === 'seva_sanvad_csrf_secret') {
+    throw new Error('CSRF_SECRET must be set to a non-default value outside development');
+  }
+
   // Validate production environment settings
   if (config.environment === 'production') {
     if (!config.database.ssl) {

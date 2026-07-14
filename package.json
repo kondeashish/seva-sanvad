@@ -21,6 +21,7 @@
     "db:setup": "cd backend && npm run db:setup",
     "db:migrate": "cd backend && npm run migrate",
     "db:seed": "cd backend && npm run seed",
+    "create-admin": "cd backend && npm run create-admin",
     "docker:build": "docker-compose build",
     "docker:up": "docker-compose up -d",
     "docker:down": "docker-compose down",

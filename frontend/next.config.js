@@ -7,6 +7,10 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true',
 });
 
+// Set per-environment via NEXT_PUBLIC_APP_DOMAIN (see frontend/.env.staging.example
+// / .env.production.example) once a real staging/production domain is assigned.
+const appDomain = process.env.NEXT_PUBLIC_APP_DOMAIN || 'localhost';
+
 const nextConfig = {
   // Basic configuration
   reactStrictMode: true,
@@ -30,7 +34,7 @@ const nextConfig = {
   // Experimental features
   experimental: {
     serverActions: {
-      allowedOrigins: ['localhost:3000', 'seva-sanvad.maharashtra.gov.in'],
+      allowedOrigins: ['localhost:3000', 'localhost:3001', appDomain],
     },
   },
 
@@ -67,7 +71,7 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'seva-sanvad.maharashtra.gov.in',
+        hostname: appDomain,
         port: '',
         pathname: '/**',
       },

@@ -106,6 +106,7 @@ type FormData = {
   service_satisfaction?: 'yes' | 'no';
   rating: number;
   comments?: string;
+  wants_escalation?: 'yes' | 'no';
 };
 
 // Orders 1–9 are the standard questions rendered as fixed react-hook-form fields;
@@ -171,6 +172,7 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
           service_satisfaction: z.enum(['yes', 'no']).optional(),
           rating: z.number().min(1, tv('selectOption')).max(5),
           comments: z.string().max(500, tv('maxLength', { max: 500 })).optional(),
+          wants_escalation: z.enum(['yes', 'no']).optional(),
         })
         .refine((d) => d.has_availed_service === 'no' || d.service_name || d.application_id, {
           message: tv('serviceOrAppRequired'),
@@ -195,6 +197,7 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
   });
 
   const hasAvailed = form.watch('has_availed_service');
+  const ratingValue = form.watch('rating');
 
   useEffect(() => {
     const kioskId = searchParams.get('kiosk_id');
@@ -229,6 +232,12 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
       if (res.success && Array.isArray(res.data) && res.data.length > 0) {
         setQuestions(
           [...res.data].sort((a, b) => (a.question_order ?? 0) - (b.question_order ?? 0))
+        );
+      } else {
+        // Falling back to DEFAULT_QUESTIONS (no DB id) means buildResponses() will skip every
+        // question, so this submission's answers never reach feedback_question_responses.
+        console.warn(
+          'listQuestions() returned no active questions — falling back to DEFAULT_QUESTIONS; this submission\'s questionnaire responses will NOT be persisted.'
         );
       }
     });
@@ -348,22 +357,33 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
 
     if (order === 8) {
       return (
-        <FormField key={q.id || 'o8'} control={form.control} name="rating" render={({ field }) => (
-          <FormItem>
-            <FormLabel>{label}</FormLabel>
-            <FormControl>
-              <RadioGroup value={String(field.value || '')} onValueChange={(v) => field.onChange(parseInt(v, 10))} className="space-y-2">
-                {RATING_OPTIONS.map((opt) => (
-                  <div key={opt.value} className="flex items-center gap-2">
-                    <RadioGroupItem value={String(opt.value)} id={`rating-${opt.value}`} />
-                    <Label htmlFor={`rating-${opt.value}`}><BilingualLabel en={opt.labelEn} mr={opt.labelMr} /></Label>
-                  </div>
-                ))}
-              </RadioGroup>
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )} />
+        <div key={q.id || 'o8'} className="space-y-4">
+          <FormField control={form.control} name="rating" render={({ field }) => (
+            <FormItem>
+              <FormLabel>{label}</FormLabel>
+              <FormControl>
+                <RadioGroup value={String(field.value || '')} onValueChange={(v) => field.onChange(parseInt(v, 10))} className="space-y-2">
+                  {RATING_OPTIONS.map((opt) => (
+                    <div key={opt.value} className="flex items-center gap-2">
+                      <RadioGroupItem value={String(opt.value)} id={`rating-${opt.value}`} />
+                      <Label htmlFor={`rating-${opt.value}`}><BilingualLabel en={opt.labelEn} mr={opt.labelMr} /></Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )} />
+          {ratingValue > 0 && ratingValue <= 2 && (
+            <div className="pl-4 border-l-2 border-destructive/30">
+              <YesNoField
+                form={form}
+                name="wants_escalation"
+                label={<BilingualLabel en="Do you wish to escalate this to a higher authority?" mr="आपण याबाबत वरिष्ठ अधिकाऱ्यांकडे तक्रार वाढवू इच्छिता का?" />}
+              />
+            </div>
+          )}
+        </div>
       );
     }
 
@@ -437,6 +457,7 @@ export function FeedbackQuestionnaireForm({ locale }: { locale: string }) {
         ...(data.service_satisfaction ? { service_satisfaction: data.service_satisfaction === 'yes' } : {}),
         rating: data.rating,
         ...(data.comments ? { comments: data.comments } : {}),
+        ...(data.rating <= 2 && data.wants_escalation ? { wants_escalation: data.wants_escalation === 'yes' } : {}),
         ...(responses.length ? { responses } : {}),
         submission_method: 'qr_code',
       });

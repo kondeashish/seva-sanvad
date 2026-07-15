@@ -86,7 +86,7 @@ export class DashboardService {
           COUNT(*) as total_feedback,
           COUNT(CASE WHEN status IN ('submitted', 'acknowledged') THEN 1 END) as pending_reviews,
           COUNT(CASE WHEN submitted_at >= CURRENT_DATE THEN 1 END) as feedback_today,
-          AVG(rating) as center_rating,
+          ROUND(AVG(rating)::numeric, 2) as center_rating,
           COUNT(DISTINCT DATE(submitted_at)) as active_days,
           COUNT(CASE WHEN submitted_at >= CURRENT_DATE THEN 1 END) as daily_visitors
         FROM feedback 
@@ -102,9 +102,9 @@ export class DashboardService {
         SELECT 
           COALESCE(service_name, 'General Service') as service_name,
           COUNT(*) as count,
-          AVG(rating) as avg_rating
-        FROM feedback 
-        WHERE assk_center_id = $1 
+          ROUND(AVG(rating)::numeric, 2) as avg_rating
+        FROM feedback
+        WHERE assk_center_id = $1
           AND service_name IS NOT NULL
         GROUP BY service_name
         ORDER BY count DESC
@@ -118,8 +118,8 @@ export class DashboardService {
         SELECT 
           DATE(submitted_at) as date,
           COUNT(*) as count,
-          AVG(rating) as avg_rating
-        FROM feedback 
+          ROUND(AVG(rating)::numeric, 2) as avg_rating
+        FROM feedback
         WHERE assk_center_id = $1
           AND submitted_at >= CURRENT_DATE - INTERVAL '30 days'
         GROUP BY DATE(submitted_at)
@@ -202,7 +202,7 @@ export class DashboardService {
           COUNT(f.*) as total_feedback,
           COUNT(CASE WHEN f.status IN ('submitted', 'acknowledged') THEN 1 END) as pending_feedback,
           COUNT(CASE WHEN f.status = 'escalated' THEN 1 END) as escalated_issues,
-          AVG(f.rating) as citizen_satisfaction
+          ROUND(AVG(f.rating)::numeric, 2) as citizen_satisfaction
         FROM villages v
         LEFT JOIN assk_centers ac ON v.id = ac.village_id AND ac.is_active = true
         LEFT JOIN feedback f ON ac.id = f.assk_center_id ${this.buildDateFilter(filters, 'f.submitted_at')}
@@ -219,7 +219,7 @@ export class DashboardService {
           ac.kiosk_id,
           v.name as village_name,
           COUNT(f.*) as feedback_count,
-          AVG(f.rating) as avg_rating,
+          ROUND(AVG(f.rating)::numeric, 2) as avg_rating,
           COUNT(CASE WHEN f.status = 'resolved' THEN 1 END) as resolved_count,
           COUNT(CASE WHEN f.rating <= 2 THEN 1 END) as poor_ratings,
           AVG(CASE 
@@ -258,7 +258,7 @@ export class DashboardService {
         SELECT 
           DATE_TRUNC('week', f.submitted_at) as week,
           COUNT(*) as feedback_count,
-          AVG(f.rating) as avg_rating,
+          ROUND(AVG(f.rating)::numeric, 2) as avg_rating,
           COUNT(CASE WHEN f.status = 'resolved' THEN 1 END) as resolved_count
         FROM feedback f
         JOIN assk_centers ac ON f.assk_center_id = ac.id
@@ -320,7 +320,7 @@ export class DashboardService {
           COUNT(DISTINCT t.id) as total_talukas,
           COUNT(DISTINCT ac.id) as active_centers,
           COUNT(f.*) as total_feedback,
-          AVG(f.rating) as citizen_satisfaction
+          ROUND(AVG(f.rating)::numeric, 2) as citizen_satisfaction
         FROM districts d
         JOIN talukas t ON d.id = t.district_id
         LEFT JOIN villages v ON t.id = v.taluka_id
@@ -338,7 +338,7 @@ export class DashboardService {
           t.name as taluka_name,
           COUNT(DISTINCT ac.id) as center_count,
           COUNT(f.*) as feedback_count,
-          AVG(f.rating) as avg_rating,
+          ROUND(AVG(f.rating)::numeric, 2) as avg_rating,
           COUNT(CASE WHEN f.status = 'resolved' THEN 1 END) as resolved_count,
           COUNT(CASE WHEN f.priority = 'urgent' THEN 1 END) as critical_issues
         FROM talukas t
@@ -419,7 +419,7 @@ export class DashboardService {
           COUNT(DISTINCT ac.id) as total_centers,
           COUNT(f.*) as total_feedback,
           COUNT(CASE WHEN f.submitted_at >= date_trunc('month', CURRENT_DATE) THEN 1 END) as feedback_this_month,
-          AVG(f.rating) as overall_satisfaction,
+          ROUND(AVG(f.rating)::numeric, 2) as overall_satisfaction,
           COUNT(CASE WHEN f.status = 'resolved' THEN 1 END) as resolved_feedback,
           COUNT(CASE WHEN f.priority = 'urgent' AND f.status NOT IN ('resolved', 'closed') THEN 1 END) as urgent_issues
         FROM districts d
@@ -439,9 +439,9 @@ export class DashboardService {
           t.name as division_name,
           COUNT(DISTINCT ac.id) as center_count,
           COUNT(f.*) as feedback_count,
-          AVG(f.rating) as avg_rating,
+          ROUND(AVG(f.rating)::numeric, 2) as avg_rating,
           COUNT(CASE WHEN f.status = 'resolved' THEN 1 END) as resolved_count,
-          AVG(CASE 
+          AVG(CASE
             WHEN f.resolved_at IS NOT NULL AND f.submitted_at IS NOT NULL 
             THEN EXTRACT(EPOCH FROM (f.resolved_at - f.submitted_at))/3600 
           END) as avg_resolution_hours,
@@ -557,7 +557,7 @@ export class DashboardService {
           (SELECT COUNT(*) FROM feedback WHERE status = 'submitted' AND submitted_at < NOW() - INTERVAL '24 hours') as overdue_feedback,
           (SELECT COUNT(*) FROM users WHERE failed_login_attempts >= 3) as security_alerts,
           (SELECT COUNT(*) FROM feedback WHERE rating <= 2 AND status NOT IN ('resolved', 'closed')) as critical_feedback,
-          (SELECT AVG(rating) FROM feedback WHERE submitted_at >= CURRENT_DATE - INTERVAL '30 days') as recent_avg_rating
+          (SELECT ROUND(AVG(rating)::numeric, 2) FROM feedback WHERE submitted_at >= CURRENT_DATE - INTERVAL '30 days') as recent_avg_rating
       `;
 
       const healthResult = await client.query(healthQuery);

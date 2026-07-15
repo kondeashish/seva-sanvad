@@ -27,6 +27,26 @@ export function timeSeriesToLineChart(
   };
 }
 
+export function rowsToBarChart(
+  rows: Array<Record<string, unknown>> | undefined,
+  labelKey: string,
+  valueKey: string,
+  label: string,
+  color: string = chartColors.primary
+) {
+  const data = rows ?? [];
+  return {
+    labels: data.map((r) => String(r[labelKey] ?? '')),
+    datasets: [
+      {
+        label,
+        data: data.map((r) => Number(r[valueKey] ?? 0)),
+        backgroundColor: color,
+      },
+    ],
+  };
+}
+
 export function distributionToDoughnut(
   distribution:
     | {

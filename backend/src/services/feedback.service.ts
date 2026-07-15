@@ -28,7 +28,10 @@ export interface FeedbackSubmission {
   // Rating and comments
   rating: number; // 1-5
   comments?: string;
-  
+
+  // Citizen opted (rating 1-2 only) to escalate to a higher authority
+  wants_escalation?: boolean;
+
   // Metadata
   submission_method?: string;
   ip_address?: string;
@@ -139,6 +142,9 @@ export class FeedbackService {
         client
       );
 
+      // Citizen may only opt into escalation on a negative (1-2) rating
+      const citizenRequestedEscalation = Boolean(feedbackData.wants_escalation) && feedbackData.rating <= 2;
+
       // Insert feedback
       const feedbackResult = await client.query(
         `INSERT INTO feedback (
@@ -146,9 +152,10 @@ export class FeedbackService {
           has_availed_service, service_name, application_id,
           information_provided_properly, rate_chart_displayed,
           excess_fee_charged, receipt_provided, service_satisfaction,
-          rating, comments, submission_method, ip_address, user_agent, geolocation
+          rating, comments, submission_method, ip_address, user_agent, geolocation,
+          citizen_requested_escalation
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20
         ) RETURNING *`,
         [
           feedbackData.citizen_name,
@@ -169,7 +176,8 @@ export class FeedbackService {
           feedbackData.submission_method || 'qr_code',
           feedbackData.ip_address,
           feedbackData.user_agent,
-          feedbackData.geolocation || null
+          feedbackData.geolocation || null,
+          citizenRequestedEscalation
         ]
       );
 
@@ -226,6 +234,29 @@ export class FeedbackService {
 
         feedback.assigned_to = tahsildarId;
         feedback.status = 'acknowledged';
+      }
+
+      // Citizen opted to escalate (rating 1-2): trigger the same real effect as an
+      // official escalation — status -> 'escalated' + an escalation_history row.
+      if (citizenRequestedEscalation && feedback.assigned_to) {
+        await client.query(
+          `INSERT INTO escalation_history (
+            feedback_id, escalation_level, escalation_type,
+            escalated_to, reason, trigger_condition
+          ) VALUES ($1, 1, 'complaint', $2, $3, 'citizen_complaint')`,
+          [
+            feedback.id,
+            feedback.assigned_to,
+            'Citizen requested escalation to higher authority at submission time.',
+          ]
+        );
+
+        await client.query(
+          `UPDATE feedback SET status = 'escalated', updated_at = NOW() WHERE id = $1`,
+          [feedback.id]
+        );
+
+        feedback.status = 'escalated';
       }
 
       // Create notification for assigned official
@@ -475,7 +506,7 @@ export class FeedbackService {
       }
 
       if (filters.rating_band === 'low') {
-        whereConditions.push(`f.rating <= 2`);
+        whereConditions.push(`f.rating <= 3`);
       } else if (filters.rating_band === 'high') {
         whereConditions.push(`f.rating >= 3`);
       }
@@ -785,7 +816,7 @@ export class FeedbackService {
           COUNT(*) as total_feedback,
           COUNT(CASE WHEN f.status IN ('submitted', 'acknowledged', 'in_progress') THEN 1 END) as pending_feedback,
           COUNT(CASE WHEN f.status = 'resolved' THEN 1 END) as resolved_feedback,
-          AVG(f.rating) as average_rating
+          ROUND(AVG(f.rating)::numeric, 2) as average_rating
         FROM feedback f
         JOIN assk_centers ac ON f.assk_center_id = ac.id
         JOIN villages v ON ac.village_id = v.id

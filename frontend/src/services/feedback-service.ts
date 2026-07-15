@@ -15,6 +15,7 @@ export interface FeedbackSubmission {
   service_satisfaction?: boolean;
   rating: number;
   comments?: string;
+  wants_escalation?: boolean;
   submission_method?: string;
   responses?: Array<{ question_id: string; response_value: string }>;
 }

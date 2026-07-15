@@ -329,7 +329,11 @@ CREATE TABLE feedback (
     
     -- Status tracking
     status VARCHAR(20) CHECK (status IN ('submitted', 'acknowledged', 'in_progress', 'resolved', 'closed', 'escalated')) DEFAULT 'submitted',
-    
+
+    -- Citizen opted, at submission time, to escalate to a higher authority (rating 1-2).
+    -- Audit marker only; the actual escalation effect is status='escalated' + an escalation_history row.
+    citizen_requested_escalation BOOLEAN NOT NULL DEFAULT false,
+
     -- Assignment
     assigned_to UUID REFERENCES users(id),
     assigned_at TIMESTAMP WITH TIME ZONE,

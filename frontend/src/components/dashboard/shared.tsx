@@ -780,7 +780,7 @@ function FeedbackActionDialog({
     setSubmitting(true);
     try {
       const res = await feedbackService.addAction(
-        feedback.id,
+        feedback.uuid ?? feedback.id,
         {
           action_type: 'resolution',
           title: 'Tahsildar action taken',
@@ -876,8 +876,8 @@ export function FeedbackManagementSection({
   onViewDetails?: (row: FeedbackRow) => void;
   useLiveData?: boolean;
   ratingBand?: 'low' | 'high';
-  /** 'stars' = "5 Stars"/"4+ Stars" (default); 'bands' = "3-5"/"1-2". */
-  ratingFilterMode?: 'stars' | 'bands';
+  /** 'stars' = "5 Stars"/"4+ Stars" (default); 'bands' = "3-5"/"1-2"; 'lowIndividual' = separate "1"/"2"/"3" options. */
+  ratingFilterMode?: 'stars' | 'bands' | 'lowIndividual';
   showExtendedFilters?: boolean;
   allowActions?: boolean;
   hideCitizenPii?: boolean;
@@ -911,6 +911,13 @@ export function FeedbackManagementSection({
         { value: 'all', label: t('allRatings') },
         { value: 'high', label: t('ratingHigh') },
         { value: 'low', label: t('ratingLow') },
+      ]
+    : ratingFilterMode === 'lowIndividual'
+    ? [
+        { value: 'all', label: t('allRatings') },
+        { value: '1', label: '1' },
+        { value: '2', label: '2' },
+        { value: '3', label: '3' },
       ]
     : undefined;
 

@@ -1577,7 +1577,9 @@
       "applicantName": "अर्जदाराचे नाव",
       "mobileNumber": "मोबाइल क्रमांक",
       "statusLabel": "स्थिती",
-      "highPriority": "उच्च प्राधान्य"
+      "highPriority": "उच्च प्राधान्य",
+      "positiveFeedback": "तहसीलदार सकारात्मक अभिप्राय",
+      "negativeFeedback": "तहसीलदार नकारात्मक अभिप्राय"
     }
   },
   "pages": {

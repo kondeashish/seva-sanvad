@@ -2,18 +2,25 @@ import { Router } from 'express';
 import { body, query, param, validationResult } from 'express-validator';
 import multer from 'multer';
 import path from 'path';
+import fs from 'fs';
 import { v4 as uuidv4 } from 'uuid';
 import { asyncHandler } from '../middleware/errorHandler';
 import { authMiddleware, optionalAuth, requirePermission, AuthenticatedRequest } from '../middleware/auth';
 import { FeedbackService } from '../services/feedback.service';
 import { logger } from '../utils/logger';
+import { config } from '../config/config';
 
 const router = Router();
 
 // Configure multer for file uploads
+const feedbackUploadDir = path.join(config.upload.path, 'feedback');
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, 'uploads/feedback/');
+    if (!fs.existsSync(feedbackUploadDir)) {
+      fs.mkdirSync(feedbackUploadDir, { recursive: true });
+    }
+    cb(null, feedbackUploadDir);
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = uuidv4();
@@ -94,7 +101,10 @@ const submitFeedbackValidation = [
     .optional()
     .trim()
     .isLength({ max: 500 })
-    .withMessage('Comments must not exceed 500 characters')
+    .withMessage('Comments must not exceed 500 characters'),
+  body('wants_escalation')
+    .optional()
+    .isBoolean()
 ];
 
 const updateFeedbackValidation = [
@@ -139,6 +149,7 @@ const parseMultipartBooleans = (req: any, _res: any, next: any) => {
     'receipt_provided',
     'service_satisfaction',
     'follow_up_required',
+    'wants_escalation',
   ];
 
   for (const field of booleanFields) {

@@ -278,8 +278,8 @@ export const config: AppConfig = {
   },
 
   rateLimit: {
-    windowMs: getEnvNumber('RATE_LIMIT_WINDOW_MS', 900000), // 15 minutes
-    max: getEnvNumber('RATE_LIMIT_MAX', 100),
+    windowMs: getEnvNumber('RATE_LIMIT_WINDOW_MS', 1000), // 1 second
+    max: getEnvNumber('RATE_LIMIT_MAX', 1000),
     skipSuccessfulRequests: false,
     skipFailedRequests: false,
     standardHeaders: true,

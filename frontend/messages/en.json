@@ -1582,7 +1582,9 @@
       "applicantName": "Applicant Name",
       "mobileNumber": "Mobile Number",
       "statusLabel": "Status",
-      "highPriority": "High Priority"
+      "highPriority": "High Priority",
+      "positiveFeedback": "Tahsildar Positive Feedback",
+      "negativeFeedback": "Tahsildar Negative Feedback"
     }
   },
   "pages": {

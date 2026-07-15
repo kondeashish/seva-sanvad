@@ -34,7 +34,7 @@ import { useAnalytics } from '@/contexts/analytics-context';
 import { pickLocalized } from '@/lib/i18n-format';
 import type { AppLocale } from '@/i18n/routing';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
-import { timeSeriesToLineChart } from '@/lib/chart-utils';
+import { timeSeriesToLineChart, rowsToBarChart } from '@/lib/chart-utils';
 import { formatDateTime } from '@/lib/utils';
 
 // Mock data for Tahsildar dashboard
@@ -111,17 +111,6 @@ const mockEscalatedIssues = [
   },
 ];
 
-const mockRegionalStats = {
-  labels: ['Pune FC Road', 'Shivajinagar', 'Katraj', 'Kothrud', 'Hadapsar'],
-  datasets: [
-    {
-      label: 'Feedback Count',
-      data: [125, 89, 45, 78, 92],
-      backgroundColor: chartColors.chart,
-    },
-  ],
-};
-
 const mockTrendData = {
   labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
   datasets: [
@@ -166,6 +155,7 @@ export function TahsildarDashboard() {
   const [statusFilter, setStatusFilter] = useState('all');
   const centerPerformance = (dashboardData?.center_performance as Record<string, unknown>[] | undefined) ?? [];
   const escalatedIssues = (dashboardData?.escalated_issues as Record<string, unknown>[] | undefined) ?? [];
+  const centerPerformanceChart = rowsToBarChart(centerPerformance, 'center_name', 'feedback_count', t('totalFeedback'));
 
   const handleViewFeedback = (row: { id: string }) => {
     trackUserInteraction('feedback_table', 'view_details', { feedbackId: row.id });
@@ -248,7 +238,7 @@ export function TahsildarDashboard() {
           <div className="grid lg:grid-cols-2 gap-6">
             {/* Regional Performance */}
             <ChartContainer title={t('centerPerformance')}>
-              <BarChart data={mockRegionalStats} height={250} />
+              <BarChart data={centerPerformanceChart} height={250} />
             </ChartContainer>
 
             {/* Trend Analysis */}
@@ -295,16 +285,17 @@ export function TahsildarDashboard() {
             useLiveData
             ratingBand="high"
             showExtendedFilters
-            title={t('positiveFeedback') || 'Ratings 3-5 (Positive)'}
+            title={t('positiveFeedback')}
             icon={<MessageSquare className="w-5 h-5 text-green-600" />}
             onViewDetails={handleViewFeedback}
           />
           <FeedbackManagementSection
             useLiveData
             ratingBand="low"
+            ratingFilterMode="lowIndividual"
             showExtendedFilters
             allowActions
-            title={t('negativeFeedback') || 'Ratings 1-2 (Action Required)'}
+            title={t('negativeFeedback')}
             icon={<AlertTriangle className="w-5 h-5 text-red-600" />}
             onViewDetails={handleViewFeedback}
           />
@@ -359,7 +350,7 @@ export function TahsildarDashboard() {
                     <div key={kiosk || i} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
                       <div className="flex items-start justify-between mb-2">
                         <div>
-                          <h3 className="font-semibold text-gray-900">{name}</h3>
+                          <h3 className="text-base font-semibold text-gray-900">{name}</h3>
                           <p className="text-sm text-gray-600">{'ID:'} {kiosk}{village ? ` • ${village}` : ''}</p>
                         </div>
                         <Button variant="outline" size="sm">

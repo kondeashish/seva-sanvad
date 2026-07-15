@@ -43,6 +43,10 @@ services:
     container_name: seva-sanvad-staging-backend
     env_file:
       - backend/.env.staging
+    ports:
+      # Loopback-only — the host's own nginx (already running on 80/443)
+      # reverse-proxies to this; not reachable from outside this machine.
+      - "127.0.0.1:8001:8000"
     volumes:
       - backend_uploads_staging:/app/backend/uploads
     networks:
@@ -63,58 +67,22 @@ services:
         NEXT_PUBLIC_APP_DOMAIN: ${NEXT_PUBLIC_APP_DOMAIN}
         NEXT_PUBLIC_ENVIRONMENT: staging
     container_name: seva-sanvad-staging-frontend
-    networks:
-      - seva-sanvad-staging
-    depends_on:
-      - backend
-    restart: always
-
-  nginx:
-    image: nginx:alpine
-    container_name: seva-sanvad-staging-nginx
-    volumes:
-      # Points at a generated file, not staging.conf directly, so the deploy
-      # process can swap between staging.bootstrap.conf (before certs exist)
-      # and staging.conf (after) without editing this compose file — see
-      # DEPLOYMENT.md's cert bootstrap step.
-      - ./infrastructure/nginx/staging.active.conf:/etc/nginx/conf.d/default.conf:ro
-      # User-provided cert files (operatorhubs.com), not certbot-issued —
-      # see staging.conf's ssl_certificate paths.
-      - /etc/nginx/SSL:/etc/nginx/ssl:ro
-      # Only needed if certs are later obtained/renewed via certbot instead.
-      - /etc/letsencrypt:/etc/letsencrypt:ro
-      # Bind mount (not a named volume) so the host-level certbot process can
-      # write challenge files to a predictable path — see DEPLOYMENT.md.
-      - ./certbot-webroot:/var/www/certbot
     ports:
-      - "80:80"
-      - "443:443"
+      # Loopback-only, and a different port than production's frontend
+      # (3001) in case both stacks run on this host at once.
+      - "127.0.0.1:3002:3001"
     networks:
       - seva-sanvad-staging
     depends_on:
       - backend
-      - frontend
     restart: always
 
-  db-backup:
-    image: postgres:15-alpine
-    container_name: seva-sanvad-staging-backup
-    environment:
-      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in backend/.env.staging}
-    volumes:
-      - ./database/backups/staging:/backups
-    networks:
-      - seva-sanvad-staging
-    command: |
-      sh -c "
-        while true; do
-          echo 'Creating staging database backup...'
-          pg_dump -h ${DB_HOST:?DB_HOST must be set} -U ${DB_USER:-seva_sanvad} -d ${DB_NAME:?DB_NAME must be set} | gzip > /backups/backup_$$(date +%Y%m%d_%H%M%S).sql.gz
-          find /backups -name '*.sql.gz' -mtime +7 -delete
-          sleep 86400
-        done
-      "
-    restart: always
+  # NOTE: the dockerized nginx service that used to live here was removed —
+  # this host already runs its own nginx on 80/443 (alongside radius and
+  # postgres), so a second nginx container binding the same ports would fail
+  # to start. The host nginx now points straight at backend/frontend below.
+  # See infrastructure/nginx/host-staging.conf for the vhost to install on
+  # the host, and DEPLOYMENT.md for the install steps.
 
 volumes:
   redis_data_staging:

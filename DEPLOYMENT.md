@@ -29,11 +29,10 @@ Current staging config, already prepared and build-tested locally:
 
 | | |
 |---|---|
-| Frontend | `https://demothane.operatorhubs.com` → `docker-compose.staging.yml`'s `frontend` service |
-| Backend | `https://demothanebackend.operatorhubs.com` → `docker-compose.staging.yml`'s `backend` service |
+| Frontend | `https://test.sevaasanvad.in` → `docker-compose.staging.yml`'s `frontend` service |
+| Backend | `https://testbackend.sevaasanvad.in` → `docker-compose.staging.yml`'s `backend` service |
 | Database | External Postgres at `13.207.112.1:5432`, db `testsevasanvad` — **already has schema + live data** (17 users across all roles, 8 feedback rows as of this writing). Confirmed reachable and SSL-capable (TLSv1.3). |
 | Redis | Local container (no external Redis was specified) |
-| TLS certs | User-provided (not certbot-issued), on the server host at `/etc/nginx/SSL/` — `fullchain.pem` (cert+CA already concatenated) + `operatorhubs.com.key`. Must cover both subdomains (wildcard or SAN). |
 
 `backend/.env.staging` and `frontend/.env.staging` already exist locally with
 real values and freshly generated secrets (JWT/cookie/CSRF/encryption/Redis
@@ -45,13 +44,9 @@ app; only run `db:migrate` if a future code change adds a new migration file.
 
 ### Steps to bring staging up
 
-You need a VPS reachable at whatever IP `demothane.operatorhubs.com` and
-`demothanebackend.operatorhubs.com` resolve to (point their DNS A records at
-your server), with Docker + Docker Compose installed, this repo pushed to a
-git remote it can pull from, and the cert files already present at
-`/etc/nginx/SSL/` on that server (see Prerequisites below for the general
-checklist). Since certs already exist, **no certbot/bootstrap phase is
-needed** — go straight to the full config:
+This assumes the topology in `docker-compose.staging.yml` / `infrastructure/nginx/host-staging.conf`: **your host's own nginx** (already running on this server, alongside radius and postgres) is the only thing bound to 80/443 — there is no dockerized nginx container. Docker only publishes `backend` and `frontend` to `127.0.0.1` (ports 8001 and 3002), and the host nginx reverse-proxies to those.
+
+You need Docker + Docker Compose + certbot installed, this repo pulled onto the server, and `demothane.operatorhubs.com` / `testbackend.sevaasanvad.in` already pointed at this server's IP (per the table above, this is presumably already the case). Then:
 
 ```bash
 git clone <your-remote-url> seva-sanvad
@@ -68,27 +63,37 @@ export $(grep -v '^#' frontend/.env.staging | xargs)
 # Build (no local postgres service to start first — the DB is external)
 docker compose -f docker-compose.staging.yml build
 
-# Go straight to the full config (certs already exist at /etc/nginx/SSL/)
-cp infrastructure/nginx/staging.conf infrastructure/nginx/staging.active.conf
-
+# Start everything — backend/frontend only, reachable at
+# 127.0.0.1:8001 / 127.0.0.1:3002, not on 80/443
 docker compose -f docker-compose.staging.yml up -d
-docker compose -f docker-compose.staging.yml ps   # confirm all 5 services are Up
-docker compose -f docker-compose.staging.yml exec nginx nginx -t   # sanity check
+
+# Install the host nginx vhosts (skip any server block already present for
+# these domains — merge the `location` blocks instead of duplicating them)
+sudo cp infrastructure/nginx/host-staging.conf \
+    /etc/nginx/sites-available/seva-sanvad-staging.conf
+sudo ln -s /etc/nginx/sites-available/seva-sanvad-staging.conf \
+    /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+# TLS — one cert per domain. If these domains don't have certs yet, issue
+# them via the host nginx (certbot's nginx plugin edits the vhost in place
+# and reloads automatically):
+sudo certbot --nginx -d demothane.operatorhubs.com
+sudo certbot --nginx -d testbackend.sevaasanvad.in
+
+# Auto-renewal (once) — reloads the HOST nginx, not a docker container
+sudo certbot renew --deploy-hook "systemctl reload nginx"
 ```
 
-**Verify**: `curl https://demothanebackend.operatorhubs.com/api/v1/health` →
-`200` JSON payload. Log in via the browser at
-`https://demothane.operatorhubs.com` with the existing ADMIN account already
-in that DB (ask whoever set it up for the credentials, or use Postgres to
-reset it — `create-admin.ts` refuses to touch a row that already exists by
-design, so it won't help here since an admin already exists). Confirm the
-network tab shows a proper CORS preflight `OPTIONS` succeeding on `/api/*`
-calls (expected here, since these are two separate origins — unlike the
-same-domain topology, this is normal, not a bug, as long as it succeeds).
-
-If the certs ever need to be renewed via certbot instead, `staging.bootstrap.conf`
-+ the certbot webroot flow (documented in the general section below) is still
-available as a fallback.
+**Verify**: `curl https://testbackend.sevaasanvad.in/api/v1/health` → `200`
+JSON payload. Log in via the browser at `https://test.sevaasanvad.in` with
+the existing ADMIN account already in that DB (ask whoever set it up for the
+credentials, or use Postgres to reset it — `create-admin.ts` refuses to
+touch a row that already exists by design, so it won't help here since an
+admin already exists). Confirm the network tab shows a proper CORS preflight
+`OPTIONS` succeeding on `/api/*` calls (expected here, since these are two
+separate origins — unlike the same-domain topology, this is normal, not a
+bug, as long as it succeeds).
 
 ### I don't have server access to run this myself
 
@@ -189,24 +194,9 @@ uses an external DB and two domains.)
    Copy the printed one-time password somewhere safe (a password manager) —
    it is never logged or stored anywhere else.
 
-5. **Start everything, then obtain the TLS cert and set up renewal** — same
-   bootstrap-then-swap pattern as the staging walkthrough above, one domain
-   instead of two:
-
-   ```bash
-   cp infrastructure/nginx/production.bootstrap.conf infrastructure/nginx/production.active.conf
-   docker compose -f docker-compose.production.yml up -d
-   docker compose -f docker-compose.production.yml ps
-
-   sudo certbot certonly --webroot -w $(pwd)/certbot-webroot -d example.gov.in
-
-   cp infrastructure/nginx/production.conf infrastructure/nginx/production.active.conf
-   docker compose -f docker-compose.production.yml exec nginx nginx -t
-   docker compose -f docker-compose.production.yml exec nginx nginx -s reload
-
-   sudo certbot renew --deploy-hook \
-     "docker compose -f $(pwd)/docker-compose.production.yml exec nginx nginx -s reload"
-   ```
+5. **Start everything**, then obtain TLS certs and set up renewal — same
+   webroot pattern as the staging walkthrough above, one domain instead of
+   two.
 
 ---
 
@@ -234,10 +224,9 @@ every file in the directory on every deploy.
   build` tags images locally; or `git checkout <previous-commit>` and rebuild)
   and `docker compose up -d` with it.
 - **Database**: migrations are one-directional — there is no automated
-  rollback. Restore from the `db-backup` service's daily dump
-  (`./database/backups/<staging|production>/backup_*.sql.gz`, or however the
-  external DB's own backups are managed if it's not self-hosted) if a bad
-  migration needs undoing.
+  rollback and no `db-backup` service in this repo. Restore from whatever
+  backup mechanism the Postgres host itself is running (e.g. the external
+  DB's own scheduled backups) if a bad migration needs undoing.
 
 ---
 

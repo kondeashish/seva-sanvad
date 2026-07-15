@@ -127,35 +127,6 @@ services:
     profiles:
       - production
 
-  # Database Backup Service
-  db-backup:
-    image: postgres:15-alpine
-    container_name: seva-sanvad-backup
-    environment:
-      POSTGRES_DB: seva_sanvad
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-seva_sanvad_dev}
-      PGHOST: postgres
-    volumes:
-      - ./database/backups:/backups
-      - ./database/scripts:/scripts
-    networks:
-      - seva-sanvad-network
-    depends_on:
-      postgres:
-        condition: service_healthy
-    command: |
-      sh -c "
-        while true; do
-          echo 'Creating database backup...'
-          pg_dump -h postgres -U postgres -d seva_sanvad | gzip > /backups/backup_$$(date +%Y%m%d_%H%M%S).sql.gz
-          find /backups -name '*.sql.gz' -mtime +7 -delete
-          sleep 86400
-        done
-      "
-    profiles:
-      - production
-
 volumes:
   postgres_data:
     driver: local

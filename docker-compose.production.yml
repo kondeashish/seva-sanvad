@@ -103,29 +103,6 @@ services:
       - frontend
     restart: always
 
-  db-backup:
-    image: postgres:15-alpine
-    container_name: seva-sanvad-production-backup
-    environment:
-      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in backend/.env.production}
-    volumes:
-      - ./database/backups/production:/backups
-    networks:
-      - seva-sanvad-production
-    depends_on:
-      postgres:
-        condition: service_healthy
-    command: |
-      sh -c "
-        while true; do
-          echo 'Creating production database backup...'
-          pg_dump -h postgres -U ${DB_USER:-seva_sanvad} -d ${DB_NAME:-seva_sanvad} | gzip > /backups/backup_$$(date +%Y%m%d_%H%M%S).sql.gz
-          find /backups -name '*.sql.gz' -mtime +7 -delete
-          sleep 86400
-        done
-      "
-    restart: always
-
 volumes:
   postgres_data_production:
     driver: local
